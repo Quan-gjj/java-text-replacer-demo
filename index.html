@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简易文本替换工具 - 实现效果展示</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh; color: #e0e0e0; line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 30px 20px; }
+        h1 { text-align: center; color: #fff; font-size: 2.5em; margin-bottom: 10px; text-shadow: 0 0 20px rgba(0,212,255,0.5); }
+        .subtitle { text-align: center; color: #a0a0a0; margin-bottom: 40px; font-size: 1.1em; }
+        .section {
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px; padding: 25px; margin-bottom: 30px;
+            backdrop-filter: blur(10px); transition: transform .3s, box-shadow .3s;
+        }
+        .section:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .section-title {
+            color: #00d4ff; font-size: 1.4em; margin-bottom: 20px; padding-bottom: 10px;
+            border-bottom: 2px solid rgba(0,212,255,0.3); display: flex; align-items: center; gap: 10px;
+        }
+        .section-title::before { content:''; display:inline-block; width:4px; height:24px; background:#00d4ff; border-radius:2px; }
+        .tag { display:inline-block; padding:4px 12px; border-radius:20px; font-size:.75em; font-weight:600; margin-left:10px; }
+        .tag-java { background:rgba(0,212,255,0.2); color:#00d4ff; }
+        .tag-console { background:rgba(255,123,114,0.2); color:#ff7b72; }
+        .tag-info { background:rgba(47,129,247,0.2); color:#58a6ff; }
+        .flow-chart { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; padding:20px; background:#0d1117; border-radius:12px; border:1px solid #30363d; }
+        .flow-step { background:rgba(0,212,255,0.15); border:1px solid rgba(0,212,255,0.3); border-radius:10px; padding:15px 20px; text-align:center; min-width:140px; }
+        .flow-step-num { background:#00d4ff; color:#000; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:.8em; margin-bottom:8px; }
+        .flow-step-title { font-weight:600; color:#fff; font-size:.9em; }
+        .flow-step-desc { font-size:.75em; color:#8b949e; margin-top:4px; }
+        .flow-arrow { color:#00d4ff; font-size:1.5em; }
+        .demo-area { display:grid; grid-template-columns:1fr 1fr; gap:25px; margin-top:20px; }
+        @media(max-width:768px){ .demo-area{ grid-template-columns:1fr; } }
+        .demo-panel { background:#0d1117; border-radius:12px; border:1px solid #30363d; overflow:hidden; }
+        .demo-panel-header { background:#161b22; padding:14px 20px; color:#00d4ff; font-weight:600; border-bottom:1px solid #30363d; display:flex; align-items:center; gap:10px; }
+        .demo-panel-body { padding:20px; }
+        .input-group { margin-bottom:18px; }
+        .input-group label { display:block; margin-bottom:6px; color:#8b949e; font-size:.9em; }
+        .input-group input, .input-group textarea {
+            width:100%; padding:12px 14px; background:#21262d; border:1px solid #30363d;
+            border-radius:8px; color:#e0e0e0; font-size:14px; transition:border-color .3s, box-shadow .3s;
+        }
+        .input-group input:focus, .input-group textarea:focus { outline:none; border-color:#00d4ff; box-shadow:0 0 0 3px rgba(0,212,255,0.2); }
+        .input-group textarea { min-height:120px; resize:vertical; font-family:'Consolas',monospace; }
+        .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 28px; background:linear-gradient(135deg,#00d4ff,#0099cc); border:none; border-radius:8px; color:#fff; font-size:1em; font-weight:600; cursor:pointer; transition:all .3s; box-shadow:0 4px 15px rgba(0,212,255,0.3); }
+        .btn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,212,255,0.4); }
+        .btn-secondary { background:linear-gradient(135deg,#6e7681,#484f58); box-shadow:0 4px 15px rgba(0,0,0,0.2); }
+        .console-output { background:#0d1117; border-radius:8px; padding:15px; min-height:200px; font-family:'Consolas',monospace; font-size:13px; color:#3fb950; border:1px solid #30363d; overflow-y:auto; max-height:400px; }
+        .console-line { margin-bottom:6px; word-wrap:break-word; }
+        .console-prompt { color:#00d4ff; }
+        .console-error { color:#f85149; }
+        .console-success { color:#3fb950; }
+        .console-info { color:#d29922; }
+        .result-area { background:#161b22; border-radius:8px; padding:15px; margin-top:15px; border:1px solid #30363d; display:none; }
+        .result-area.show { display:block; animation:fadeIn .4s ease; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+        .result-stat { display:flex; gap:20px; flex-wrap:wrap; margin-top:10px; }
+        .stat-card { background:rgba(0,212,255,0.1); border:1px solid rgba(0,212,255,0.2); border-radius:8px; padding:12px 20px; text-align:center; min-width:120px; }
+        .stat-value { font-size:1.8em; font-weight:700; color:#00d4ff; }
+        .stat-label { font-size:.8em; color:#8b949e; margin-top:4px; }
+        .code-block { background:#0d1117; border-radius:12px; overflow:hidden; border:1px solid #30363d; }
+        .code-header { background:#161b22; padding:12px 20px; display:flex; align-items:center; gap:8px; border-bottom:1px solid #30363d; }
+        .code-dot { width:12px; height:12px; border-radius:50%; }
+        .dot-red { background:#ff5f56; } .dot-yellow { background:#ffbd2e; } .dot-green { background:#27ca40; }
+        .code-title { margin-left:10px; color:#8b949e; font-size:.9em; }
+        pre { padding:20px; overflow-x:auto; font-family:'Consolas','Monaco',monospace; font-size:13px; line-height:1.5; }
+        code { color:#c9d1d9; }
+        .keyword { color:#ff7b72; } .string { color:#a5d6ff; } .comment { color:#8b949e; } .type { color:#ffa657; } .function { color:#d2a8ff; } .number { color:#79c0ff; }
+        table { width:100%; border-collapse:collapse; margin-top:15px; }
+        th, td { padding:14px 18px; text-align:left; border:1px solid rgba(255,255,255,0.1); }
+        th { background:rgba(0,212,255,0.15); color:#00d4ff; font-weight:600; }
+        tr:nth-child(even) { background:rgba(255,255,255,0.03); }
+        tr:hover { background:rgba(0,212,255,0.08); }
+        .footer { text-align:center; padding:30px; color:#6e7681; font-size:.9em; }
+        ::-webkit-scrollbar { width:8px; height:8px; }
+        ::-webkit-scrollbar-track { background:#0d1117; }
+        ::-webkit-scrollbar-thumb { background:#30363d; border-radius:4px; }
+        ::-webkit-scrollbar-thumb:hover { background:#484f58; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>简易文本替换工具</h1>
+    <p class="subtitle">基于 Java 程序设计的实现效果展示 | 全虎成 20233160</p>
+
+    <div class="section">
+        <div class="section-title">软件执行流程</div>
+        <div class="flow-chart">
+            <div class="flow-step"><div class="flow-step-num">1</div><div class="flow-step-title">用户输入</div><div class="flow-step-desc">文件路径 / 旧字符串 / 新字符串</div></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step"><div class="flow-step-num">2</div><div class="flow-step-title">路径校验</div><div class="flow-step-desc">验证文件存在性及合法性</div></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step"><div class="flow-step-num">3</div><div class="flow-step-title">读取文件</div><div class="flow-step-desc">UTF-8 编码逐行读取</div></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step"><div class="flow-step-num">4</div><div class="flow-step-title">统计替换</div><div class="flow-step-desc">indexOf 循环计数 + replace</div></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step"><div class="flow-step-num">5</div><div class="flow-step-title">写入新文件</div><div class="flow-step-desc">生成 xxx_new.txt</div></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step"><div class="flow-step-num">6</div><div class="flow-step-title">输出结果</div><div class="flow-step-desc">替换次数 / 新文件路径</div></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">交互式演示 <span class="tag tag-console">在线体验</span></div>
+        <p style="color:#8b949e;margin-bottom:20px;">在下方模拟控制台中输入内容，体验文本替换工具的运行效果</p>
+        <div class="demo-area">
+            <div class="demo-panel">
+                <div class="demo-panel-header"><span>📝</span> 输入参数</div>
+                <div class="demo-panel-body">
+                    <div class="input-group">
+                        <label>文本内容（模拟文件内容）</label>
+                        <textarea id="inputContent" placeholder="在此输入文本内容...">Java是一门面向对象编程语言，Java不仅吸收了C++语言的各种优点，还摒弃了C++里难以理解的多继承、指针等概念。因此Java语言具有功能强大和简单易用两个特征。</textarea>
+                    </div>
+                    <div class="input-group">
+                        <label>旧字符串（待替换内容）</label>
+                        <input type="text" id="oldStr" value="Java" placeholder="输入需要替换的文本">
+                    </div>
+                    <div class="input-group">
+                        <label>新字符串（替换目标）</label>
+                        <input type="text" id="newStr" value="Python" placeholder="输入替换后的文本">
+                    </div>
+                    <div style="display:flex;gap:10px;">
+                        <button class="btn" onclick="runReplace()"><span>▶</span> 执行替换</button>
+                        <button class="btn btn-secondary" onclick="clearDemo()"><span>↺</span> 清空</button>
+                    </div>
+                </div>
+            </div>
+            <div class="demo-panel">
+                <div class="demo-panel-header"><span>💻</span> 控制台输出</div>
+                <div class="demo-panel-body">
+                    <div class="console-output" id="consoleOutput">
+                        <div class="console-line console-prompt">简易文本替换工具 v1.0</div>
+                        <div class="console-line console-info">准备就绪，等待输入...</div>
+                    </div>
+                    <div class="result-area" id="resultArea">
+                        <div style="color:#8b949e;margin-bottom:10px;font-size:.9em;">📊 替换结果统计</div>
+                        <div class="result-stat">
+                            <div class="stat-card"><div class="stat-value" id="replaceCount">0</div><div class="stat-label">替换次数</div></div>
+                            <div class="stat-card"><div class="stat-value" id="oldLen">0</div><div class="stat-label">旧字符串长度</div></div>
+                            <div class="stat-card"><div class="stat-value" id="newLen">0</div><div class="stat-label">新字符串长度</div></div>
+                        </div>
+                        <div style="margin-top:15px;">
+                            <div style="color:#8b949e;font-size:.9em;margin-bottom:8px;">📄 替换后内容：</div>
+                            <div id="resultContent" style="background:#0d1117;padding:12px;border-radius:6px;font-family:monospace;font-size:13px;color:#a5d6ff;border:1px solid #30363d;max-height:150px;overflow-y:auto;white-space:pre-wrap;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">核心函数信息表 <span class="tag tag-info">附录表1</span></div>
+        <table>
+            <thead><tr><th style="width:15%">函数名称</th><th style="width:25%">入口参数</th><th style="width:15%">返回值类型</th><th style="width:45%">核心功能</th></tr></thead>
+            <tbody>
+                <tr><td><code style="color:#d2a8ff">main</code></td><td><code style="color:#a5d6ff">String[] args</code></td><td><code style="color:#ffa657">void</code></td><td>程序入口，调度所有模块，控制整体流程</td></tr>
+                <tr><td><code style="color:#d2a8ff">readFile</code></td><td><code style="color:#a5d6ff">String filePath</code></td><td><code style="color:#ffa657">String</code></td><td>根据文件路径读取文本内容，异常时返回 null</td></tr>
+                <tr><td><code style="color:#d2a8ff">countReplace</code></td><td><code style="color:#a5d6ff">String content, String oldStr</code></td><td><code style="color:#ffa657">int</code></td><td>遍历文本，统计旧字符串的匹配总次数</td></tr>
+                <tr><td><code style="color:#d2a8ff">writeFile</code></td><td><code style="color:#a5d6ff">String content, String newPath</code></td><td><code style="color:#ffa657">boolean</code></td><td>将内容写入文件，返回写入成功/失败状态</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">完整源代码 <span class="tag tag-java">Jianyiwenben.java</span></div>
+        <div class="code-block">
+            <div class="code-header">
+                <div class="code-dot dot-red"></div><div class="code-dot dot-yellow"></div><div class="code-dot dot-green"></div>
+                <span class="code-title">Jianyiwenben.java</span>
+            </div>
+            <pre><code>import java.io.*;
+import java.util.Scanner;
+import java.io.File;
+
+/**
+ * 简易文本替换工具
+ * 功能：读取txt文件、字符串全局替换、统计次数、保存新文件、异常处理、路径容错校验
+ */
+public class Jianyiwenben {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        try {
+            System.out.print("请输入待处理文本文件完整路径：");
+            String filePath = scanner.nextLine();
+            System.out.print("请输入需要替换的旧字符串：");
+            String oldStr = scanner.nextLine();
+            System.out.print("请输入替换后的新字符串：");
+            String newStr = scanner.nextLine();
+
+            File file = new File(filePath);
+            if (!file.exists()) {
+                System.out.println("错误：该路径不存在！");
+                return;
+            }
+            if (file.isDirectory()) {
+                System.out.println("错误：不能输入文件夹路径，请输入txt文件完整路径！");
+                return;
+            }
+            int suffixIndex = filePath.lastIndexOf(".");
+            String newFilePath;
+            if (suffixIndex == -1) {
+                newFilePath = filePath + "_new.txt";
+            } else {
+                newFilePath = filePath.substring(0, suffixIndex) + "_new" + filePath.substring(suffixIndex);
+            }
+            String fileContent = readFile(filePath);
+            if (fileContent == null) {
+                System.out.println("文件读取失败，程序退出！");
+                return;
+            }
+            int replaceCount = countReplace(fileContent, oldStr);
+            String newContent = fileContent.replace(oldStr, newStr);
+            boolean isSuccess = writeFile(newContent, newFilePath);
+            if (isSuccess) {
+                System.out.println("===== 替换完成 =====");
+                System.out.println("本次共替换：" + replaceCount + " 处内容");
+                System.out.println("新文件已保存至：" + newFilePath);
+            } else {
+                System.out.println("文件写入失败！");
+            }
+        } catch (Exception e) {
+            System.out.println("程序运行出现异常：" + e.getMessage());
+            e.printStackTrace();
+        } finally {
+            scanner.close();
+        }
+    }
+
+    private static String readFile(String filePath) {
+        StringBuilder content = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(
+                new InputStreamReader(new FileInputStream(filePath), "UTF-8"))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                content.append(line).append(System.lineSeparator());
+            }
+            return content.toString();
+        } catch (IOException e) {
+            System.out.println("读取文件失败：" + e.getMessage());
+            return null;
+        }
+    }
+
+    private static int countReplace(String content, String oldStr) {
+        int count = 0;
+        int index = 0;
+        while ((index = content.indexOf(oldStr, index)) != -1) {
+            count++;
+            index += oldStr.length();
+        }
+        return count;
+    }
+
+    private static boolean writeFile(String content, String newPath) {
+        try (BufferedWriter bw = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(newPath), "UTF-8"))) {
+            bw.write(content);
+            return true;
+        } catch (IOException e) {
+            System.out.println("写入文件失败：" + e.getMessage());
+            return false;
+        }
+    }
+}</code></pre>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">运行结果示意图 <span class="tag tag-info">图3</span></div>
+        <div class="code-block">
+            <div class="code-header"><div class="code-dot dot-red"></div><div class="code-dot dot-yellow"></div><div class="code-dot dot-green"></div><span class="code-title">Console Output</span></div>
+            <div class="console-output" style="margin:0;border:none;border-radius:0;">
+                <div class="console-line">请输入待处理文本文件完整路径：D:\test\demo.txt</div>
+                <div class="console-line">请输入需要替换的旧字符串：Java</div>
+                <div class="console-line">请输入替换后的新字符串：Python</div>
+                <div class="console-line" style="color:#8b949e;margin:8px 0;">--------------------------------</div>
+                <div class="console-line console-success">===== 替换完成 =====</div>
+                <div class="console-line console-success">本次共替换：3 处内容</div>
+                <div class="console-line console-success">新文件已保存至：D:\test\demo_new.txt</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="footer">
+    <p>《JAVA语言课程设计》| 信息科学与工程学院 | 23信息管理与信息系统班</p>
+    <p>全虎成 20233160 | 指导教师：袁晓虹</p>
+</div>
+
+<script>
+function runReplace() {
+    const content = document.getElementById('inputContent').value;
+    const oldStr = document.getElementById('oldStr').value;
+    const newStr = document.getElementById('newStr').value;
+    const consoleOutput = document.getElementById('consoleOutput');
+    const resultArea = document.getElementById('resultArea');
+    if (!oldStr) { appendConsole('错误：旧字符串不能为空！','error'); return; }
+    consoleOutput.innerHTML = '';
+    appendConsole('简易文本替换工具 v1.0','prompt');
+    appendConsole('准备就绪，等待输入...','info'); appendConsole('');
+    appendConsole('请输入待处理文本文件完整路径：D:\\demo\\test.txt');
+    appendConsole('请输入需要替换的旧字符串：'+oldStr);
+    appendConsole('请输入替换后的新字符串：'+newStr);
+    appendConsole(''); appendConsole('正在校验文件路径...','info');
+    appendConsole('路径校验通过！','success');
+    appendConsole('新文件路径：D:\\demo\\test_new.txt','info');
+    appendConsole(''); appendConsole('正在读取文件内容...','info');
+    appendConsole('文件读取成功，内容长度：'+content.length+' 字符','success');
+    let count=0, index=0;
+    while((index=content.indexOf(oldStr,index))!==-1){ count++; index+=oldStr.length; }
+    const newContent=content.replaceAll(oldStr,newStr);
+    appendConsole(''); appendConsole('正在统计匹配次数...','info');
+    appendConsole('统计完成，共找到 '+count+' 处匹配','success');
+    appendConsole('正在执行全局替换...','info'); appendConsole('替换完成！','success');
+    appendConsole(''); appendConsole('正在写入新文件...','info');
+    appendConsole('文件写入成功！','success'); appendConsole('');
+    appendConsole('===== 替换完成 =====','success');
+    appendConsole('本次共替换：'+count+' 处内容','success');
+    appendConsole('新文件已保存至：D:\\demo\\test_new.txt','success'); appendConsole('');
+    appendConsole('程序运行结束，资源已释放。','info');
+    document.getElementById('replaceCount').textContent=count;
+    document.getElementById('oldLen').textContent=oldStr.length;
+    document.getElementById('newLen').textContent=newStr.length;
+    document.getElementById('resultContent').textContent=newContent;
+    resultArea.classList.add('show');
+}
+function appendConsole(text,type=''){
+    const consoleOutput=document.getElementById('consoleOutput');
+    const line=document.createElement('div'); line.className='console-line';
+    if(type)line.classList.add('console-'+type); line.textContent=text;
+    consoleOutput.appendChild(line); consoleOutput.scrollTop=consoleOutput.scrollHeight;
+}
+function clearDemo(){
+    document.getElementById('inputContent').value='';
+    document.getElementById('oldStr').value='';
+    document.getElementById('newStr').value='';
+    document.getElementById('consoleOutput').innerHTML='<div class="console-line console-prompt">简易文本替换工具 v1.0</div><div class="console-line console-info">准备就绪，等待输入...</div>';
+    document.getElementById('resultArea').classList.remove('show');
+}
+</script>
+</body>
+</html>
